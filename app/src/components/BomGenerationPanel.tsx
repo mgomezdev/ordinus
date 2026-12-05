@@ -39,6 +39,7 @@ export function BomGenerationPanel({ layoutId, layoutTitle, bomItems }: BomGener
   }, [layoutId, stopPolling]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial fetch; state is set when the request resolves
     void fetchGeneration();
     return stopPolling;
   }, [fetchGeneration, stopPolling]);
@@ -54,6 +55,7 @@ export function BomGenerationPanel({ layoutId, layoutTitle, bomItems }: BomGener
 
   useEffect(() => {
     if (generation?.themisProjectId && themisUrl) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- derived from server generation state
       setThemisProjectUrl(`${themisUrl}/projects/${generation.themisProjectId}`);
       setThemisState('sent');
     }
