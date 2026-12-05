@@ -29,7 +29,7 @@ describe('processAndSaveImage', () => {
     // decode time can catch it before it balloons into a huge allocation.
     const oversized = await sharp({
       create: { width: 9000, height: 9000, channels: 3, background: { r: 10, g: 20, b: 30 } },
-    }).png().toBuffer();
+    }).png({ compressionLevel: 9, palette: true }).toBuffer();
     expect(oversized.length).toBeLessThan(1024 * 1024); // sanity: tiny on disk
 
     await expect(processAndSaveImage(oversized, TEST_SUBDIR)).rejects.toThrow(AppError);
