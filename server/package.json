@@ -19,7 +19,7 @@
   },
   "dependencies": {
     "@gridfinity/shared": "*",
-    "@libsql/client": "~0.17.4",
+    "@libsql/client": "~0.18.0",
     "cors": "^2.8.5",
     "drizzle-orm": "^0.45.4",
     "express": "^5.3.0",
