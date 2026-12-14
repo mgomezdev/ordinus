@@ -14,6 +14,10 @@
 # To update to a newer release:
 #   docker compose pull && docker compose up -d
 #
+# Upgrading from a release without owner login: before the first start, add
+# PUBLIC_URL, AUTH_COOKIE_SECURE and ADMIN_SETUP_PASSWORD_FILE to .env (see
+# .env.sample) or provision the admin password as the README describes.
+#
 # Volume layout:
 #   /config  — SQLite database (gridfinity.db). Survives image updates.
 #   /data    — Uploaded files, images, and library content (/data/libraries/).
