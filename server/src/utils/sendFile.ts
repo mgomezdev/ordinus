@@ -10,6 +10,8 @@ type SendFileOptions = NonNullable<Parameters<Response['sendFile']>[1]>;
  * data directory such as `~/.local/share/ordinus` or `app/e2e/.auth/runtime`
  * turned every image into a 404. Serving from the file's own directory as
  * `root` limits that check to the file name, which is server-generated.
+ * Directory segments are no longer dot-checked, so callers must resolve and
+ * contain the path themselves; never pass a user-chosen directory.
  */
 export function sendResolvedFile(
   res: Response,

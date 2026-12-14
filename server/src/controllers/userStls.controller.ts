@@ -129,7 +129,7 @@ export async function updateMetaHandler(req: Request, res: Response, next: NextF
     const row = await getUploadById(client, req.params.id as string);
     if (!row) return res.status(404).json({ error: 'Not found' });
 
-    const body = req.body as { name?: string; gridX?: number; gridY?: number; gridZ?: number; visibility?: string };
+    const body = (req.body ?? {}) as { name?: string; gridX?: number; gridY?: number; gridZ?: number; visibility?: string };
     await updateUploadMeta(client, req.params.id as string, {
       name: body.name,
       gridX: body.gridX,

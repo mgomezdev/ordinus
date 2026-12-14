@@ -38,7 +38,7 @@ const VALID_IMAGE_FILENAMES = new Set([
 // POST /generation/generate — enqueue for a library item + optional customization
 router.post('/generate', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { libraryId, itemId, customization } = req.body as {
+    const { libraryId, itemId, customization } = (req.body ?? {}) as {
       libraryId?: string;
       itemId?: string;
       customization?: Record<string, unknown>;

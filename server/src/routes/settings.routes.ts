@@ -27,7 +27,7 @@ router.get('/settings', async (_req: Request, res: Response) => {
 });
 
 router.patch('/settings', async (req: Request, res: Response) => {
-  const body = req.body as { themis_url?: string; themis_api_key?: string; laminus_url?: string };
+  const body = (req.body ?? {}) as { themis_url?: string; themis_api_key?: string; laminus_url?: string };
   const ops: Promise<void>[] = [];
   if (body.themis_url !== undefined) ops.push(setSetting('themis_url', body.themis_url));
   if (body.themis_api_key !== undefined) ops.push(setSetting('themis_api_key', body.themis_api_key));
