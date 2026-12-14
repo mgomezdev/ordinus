@@ -105,4 +105,24 @@ describe('GET /thumbnails/:layoutId', () => {
     const res = await request(app).get('/thumbnails/99');
     expect(res.status).toBe(400);
   });
+
+  it('serves a thumbnail when the data directory sits under a dot-directory', async () => {
+    // Express 5 refuses any path with a dot-segment unless the file is sent relative to a root.
+    const dotDir = path.join(tmpDir, '.data', 'thumbnails');
+    await fs.mkdir(dotDir, { recursive: true });
+    await fs.writeFile(path.join(dotDir, '1.svg'), '<svg xmlns="http://www.w3.org/2000/svg" data-dot="yes"></svg>', 'utf-8');
+    const previous = mockConfig.THUMBNAIL_DIR;
+    mockConfig.THUMBNAIL_DIR = dotDir;
+    try {
+      const res = await request(makeApp()).get('/thumbnails/1').buffer(true).parse((res, callback) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (chunk: Buffer) => chunks.push(chunk));
+        res.on('end', () => callback(null, Buffer.concat(chunks).toString('utf-8')));
+      });
+      expect(res.status).toBe(200);
+      expect(res.body as string).toContain('data-dot="yes"');
+    } finally {
+      mockConfig.THUMBNAIL_DIR = previous;
+    }
+  });
 });

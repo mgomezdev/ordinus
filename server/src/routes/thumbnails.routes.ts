@@ -8,6 +8,7 @@ import { layouts } from '../db/schema.js';
 import { eq } from 'drizzle-orm';
 import { config } from '../config.js';
 import { parseIntParam } from '../utils/params.js';
+import { sendResolvedFile } from '../utils/sendFile.js';
 
 const router = Router();
 
@@ -42,7 +43,7 @@ router.get('/:layoutId', async (req: Request, res: Response, next: NextFunction)
     }
 
     res.setHeader('Content-Type', 'image/svg+xml');
-    res.sendFile(filePath);
+    sendResolvedFile(res, filePath);
   } catch (err) {
     next(err);
   }

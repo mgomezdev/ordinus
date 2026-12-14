@@ -63,3 +63,13 @@ describe('GET /api/v1/settings/health', () => {
     expect(res.body.laminus).toBe('down');
   });
 });
+
+describe('PATCH /api/v1/settings', () => {
+  it('treats a request without a JSON body as no change instead of a 500', async () => {
+    await setSetting('laminus_url', LAMINUS_URL);
+    const res = await request(app).patch('/api/v1/settings');
+    expect(res.status).toBe(204);
+    const after = await request(app).get('/api/v1/settings');
+    expect(after.body.laminus_url).toBe(LAMINUS_URL);
+  });
+});

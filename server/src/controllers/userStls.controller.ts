@@ -17,6 +17,7 @@ import { validateStlDimensions } from '../services/stlDimensions.js';
 import { processUpload, getImageOutputDir } from '../services/stlProcessing.service.js';
 import type { ApiUserStl } from '@gridfinity/shared';
 import type { UploadRow } from '../services/userStls.service.js';
+import { sendResolvedFile } from '../utils/sendFile.js';
 
 function toApiUserStl(row: UploadRow): ApiUserStl {
   return {
@@ -128,7 +129,7 @@ export async function updateMetaHandler(req: Request, res: Response, next: NextF
     const row = await getUploadById(client, req.params.id as string);
     if (!row) return res.status(404).json({ error: 'Not found' });
 
-    const body = req.body as { name?: string; gridX?: number; gridY?: number; gridZ?: number; visibility?: string };
+    const body = (req.body ?? {}) as { name?: string; gridX?: number; gridY?: number; gridZ?: number; visibility?: string };
     await updateUploadMeta(client, req.params.id as string, {
       name: body.name,
       gridX: body.gridX,
@@ -230,7 +231,7 @@ export async function downloadFileHandler(req: Request, res: Response, next: Nex
 
     const safeFilename = row.originalFilename.replace(/[^\w.\- ]/g, '_');
     res.setHeader('Content-Disposition', `attachment; filename="${safeFilename}"`);
-    return res.sendFile(row.filePath);
+    return sendResolvedFile(res, row.filePath);
   } catch (err) {
     next(err);
   }
@@ -250,7 +251,7 @@ export async function serveImageHandler(req: Request, res: Response, next: NextF
     if (!resolved.startsWith(path.resolve(imageDir))) {
       return res.status(400).json({ error: 'Invalid path' });
     }
-    return res.sendFile(resolved);
+    return sendResolvedFile(res, resolved);
   } catch (err) {
     next(err);
   }

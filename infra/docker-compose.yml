@@ -7,6 +7,13 @@ services:
       - "${ORDINUS_PORT:-3001}:80"
     environment:
       - CORS_ORIGIN=${CORS_ORIGIN:-http://localhost:3001}
+      # Owner login: PUBLIC_URL must be the exact browser origin, and plain-HTTP
+      # installs need AUTH_COOKIE_SECURE=false in .env or the session cookie is dropped.
+      - PUBLIC_URL=${PUBLIC_URL:-http://localhost:3001}
+      - AUTH_COOKIE_SECURE=${AUTH_COOKIE_SECURE:-true}
+      # First-run admin password (no default): mount a private file and set
+      # ADMIN_SETUP_PASSWORD_FILE, or pipe it to `node server/dist/admin-setup.js`.
+      - ADMIN_SETUP_PASSWORD_FILE=${ADMIN_SETUP_PASSWORD_FILE:-}
       - LOG_LEVEL=info
     volumes:
       - gridfinity-data:/config
