@@ -28,3 +28,7 @@ updates:
     target-branch: develop
     schedule:
       interval: monthly
+    # Stay on the Node LTS line CI tests (NODE_VERSION in ci.yml); move majors by hand.
+    ignore:
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]

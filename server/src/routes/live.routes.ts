@@ -12,6 +12,7 @@ import { layoutChanged, layoutWrite, watchLayout } from '../services/layoutWrite
 import { client } from '../db/connection.js';
 import { readAdminCookie } from '../middleware/adminAuth.js';
 import { parseIntParam } from '../utils/params.js';
+import { sendResolvedFile } from '../utils/sendFile.js';
 
 const writeLimit = rateLimit({ windowMs: 60_000, limit: 180, standardHeaders: 'draft-8', legacyHeaders: false });
 function guestToken(req: Request): string { return req.headers.cookie?.split(';').map(part => part.trim()).find(part => part.startsWith('ordinus_guest='))?.slice('ordinus_guest='.length) ?? ''; }
@@ -93,13 +94,13 @@ export function ownerLiveRouter(): Router {
     } catch (err) { next(err); }
   });
   router.get('/assets/:placementId', async (req, res, next) => {
-    try { res.sendFile(await guestImagePath(access(req), parseIntParam(req, 'placementId', 'image ID')), { cacheControl: false }); } catch (err) { next(err); }
+    try { sendResolvedFile(res, await guestImagePath(access(req), parseIntParam(req, 'placementId', 'image ID')), { cacheControl: false }); } catch (err) { next(err); }
   });
   router.get('/bins/:binId/:view', async (req, res, next) => {
     try {
       const view = String(req.params.view);
       if (view !== 'top' && view !== 'perspective') throw new AppError(ErrorCodes.VALIDATION_ERROR, 'Invalid bin view');
-      res.sendFile(await guestModelPath(access(req), parseIntParam(req, 'binId', 'bin ID'), view), { cacheControl: false });
+      sendResolvedFile(res, await guestModelPath(access(req), parseIntParam(req, 'binId', 'bin ID'), view), { cacheControl: false });
     } catch (err) { next(err); }
   });
   return router;

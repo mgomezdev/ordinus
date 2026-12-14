@@ -8,6 +8,7 @@ import { parseIntParam } from '../utils/params.js';
 import * as guest from '../services/guestPreview.service.js';
 import { guestModels, guestModelPath } from '../services/guestModels.service.js';
 import { guestLiveRouter } from './live.routes.js';
+import { sendResolvedFile } from '../utils/sendFile.js';
 
 const router = Router();
 const joinLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false });
@@ -47,7 +48,7 @@ router.get('/:id/bins/:binId/:view', async (req, res, next) => {
     const view = String(req.params.view);
     if (view !== 'top' && view !== 'perspective') throw new AppError(ErrorCodes.VALIDATION_ERROR, 'Invalid bin view');
     const file = await guestModelPath(res.locals.guest as guest.GuestAccess, parseIntParam(req, 'binId', 'bin ID'), view);
-    res.sendFile(file, { cacheControl: false }, err => {
+    sendResolvedFile(res, file, { cacheControl: false }, err => {
       if (err && !res.headersSent) next(new AppError(ErrorCodes.NOT_FOUND, 'Bin preview is unavailable'));
     });
   } catch (err) { next(err); }
@@ -61,7 +62,7 @@ router.get('/:id/view', async (_req, res, next) => {
 router.get('/:id/assets/:placementId', async (req, res, next) => {
   try {
     const file = await guest.guestImagePath(res.locals.guest as guest.GuestAccess, parseIntParam(req, 'placementId', 'image ID'));
-    res.sendFile(file, { cacheControl: false }, err => {
+    sendResolvedFile(res, file, { cacheControl: false }, err => {
       if (err && !res.headersSent) next(new AppError(ErrorCodes.NOT_FOUND, 'Image not found'));
     });
   } catch (err) { next(err); }

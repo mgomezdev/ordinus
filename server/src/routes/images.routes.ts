@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import type { Request, Response, NextFunction } from 'express';
 import { AppError, ErrorCodes } from '@gridfinity/shared';
 import { config } from '../config.js';
+import { sendResolvedFile } from '../utils/sendFile.js';
 
 const router = Router();
 
@@ -41,7 +42,7 @@ router.get('/:libraryId/:filename', (req: Request, res: Response, next: NextFunc
     }
 
     res.setHeader('Cache-Control', 'no-store');
-    res.sendFile(filePath);
+    sendResolvedFile(res, filePath);
   } catch (err) {
     next(err);
   }
