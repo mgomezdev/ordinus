@@ -19,7 +19,7 @@ export async function generateHandler(req: Request, res: Response, next: NextFun
   try {
     const layoutId = parseIntParam(req, 'layoutId', 'layout ID');
     await assertLayoutExists(layoutId);
-    const bomItems = (req.body as { bomItems?: BOMItem[] }).bomItems ?? [];
+    const bomItems = ((req.body ?? {}) as { bomItems?: BOMItem[] }).bomItems ?? [];
     const generation = await bomGenerationService.triggerGeneration(layoutId, bomItems);
     const body: ApiResponse<ApiBomGeneration> = { data: generation };
     res.status(202).json(body);

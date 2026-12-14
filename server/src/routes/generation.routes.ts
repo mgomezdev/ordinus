@@ -15,6 +15,7 @@ import { buildGenerateParams, resolveCustomBaseModelPath } from '../services/bom
 import { generationPipeline } from '../services/generationPipeline.service.js';
 import { config } from '../config.js';
 import { logger } from '../logger.js';
+import { sendResolvedFile } from '../utils/sendFile.js';
 
 const router = Router();
 
@@ -37,7 +38,7 @@ const VALID_IMAGE_FILENAMES = new Set([
 // POST /generation/generate — enqueue for a library item + optional customization
 router.post('/generate', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { libraryId, itemId, customization } = req.body as {
+    const { libraryId, itemId, customization } = (req.body ?? {}) as {
       libraryId?: string;
       itemId?: string;
       customization?: Record<string, unknown>;
@@ -158,7 +159,7 @@ router.get('/image/:hash/:filename', async (req: Request, res: Response, next: N
           fs.writeFile(accessedFile, '').catch(() => {});
         }
         res.setHeader('Cache-Control', 'public, max-age=3600');
-        res.sendFile(filePath);
+        sendResolvedFile(res, filePath);
         return;
       }
     }
@@ -183,7 +184,7 @@ router.get('/stl/:hash', async (req: Request, res: Response, next: NextFunction)
       const normalizedBase = normalize(path.join(generatedDir, subdir)) + path.sep;
       if (!normalize(filePath).startsWith(normalizedBase)) continue;
       if (existsSync(filePath)) {
-        res.sendFile(filePath);
+        sendResolvedFile(res, filePath);
         return;
       }
     }
@@ -197,7 +198,7 @@ router.get('/stl/:hash', async (req: Request, res: Response, next: NextFunction)
 // GET /generation/events — SSE stream
 router.get('/events', (req: Request, res: Response) => {
   res.setHeader('Content-Type', 'text/event-stream');
-  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Connection', 'keep-alive');
   res.flushHeaders();
 

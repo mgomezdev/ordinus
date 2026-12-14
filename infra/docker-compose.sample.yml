@@ -9,10 +9,14 @@
 #      The app starts with an empty library if none are provided.
 #   4. docker compose up -d
 #   5. Open http://localhost:8080  (first boot seeds the database — may take a few seconds)
-#      Default login: admin@gridfinity.local / admin
+#      Provision the admin password privately first (see README). No default password.
 #
 # To update to a newer release:
 #   docker compose pull && docker compose up -d
+#
+# Upgrading from a release without owner login: before the first start, add
+# PUBLIC_URL, AUTH_COOKIE_SECURE and ADMIN_SETUP_PASSWORD_FILE to .env (see
+# .env.sample) or provision the admin password as the README describes.
 #
 # Volume layout:
 #   /config  — SQLite database (gridfinity.db). Survives image updates.

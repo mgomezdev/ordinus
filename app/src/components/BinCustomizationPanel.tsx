@@ -28,6 +28,7 @@ function HeightField({ height, min, max, idPrefix, onChange }: HeightFieldProps)
   const [inputValue, setInputValue] = useState(String(height));
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- re-sync the draft input when the committed height changes
     setInputValue(String(height));
   }, [height]);
 

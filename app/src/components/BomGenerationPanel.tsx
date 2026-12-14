@@ -1,3 +1,4 @@
+import { authenticatedFetch } from '../api/apiClient';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import type { ApiBomGeneration, BOMItem } from '@gridfinity/shared';
 import { triggerBomGeneration, getBomGeneration, getFileDownloadUrl, sendToThemis } from '../api/bomGeneration.api';
@@ -38,6 +39,7 @@ export function BomGenerationPanel({ layoutId, layoutTitle, bomItems }: BomGener
   }, [layoutId, stopPolling]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial fetch; state is set when the request resolves
     void fetchGeneration();
     return stopPolling;
   }, [fetchGeneration, stopPolling]);
@@ -53,6 +55,7 @@ export function BomGenerationPanel({ layoutId, layoutTitle, bomItems }: BomGener
 
   useEffect(() => {
     if (generation?.themisProjectId && themisUrl) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- derived from server generation state
       setThemisProjectUrl(`${themisUrl}/projects/${generation.themisProjectId}`);
       setThemisState('sent');
     }
@@ -106,7 +109,7 @@ export function BomGenerationPanel({ layoutId, layoutTitle, bomItems }: BomGener
   const handleDownload = async () => {
     if (!downloadUrl) return;
     try {
-      const response = await fetch(downloadUrl);
+      const response = await authenticatedFetch(downloadUrl);
       if (!response.ok) {
         const data = await response.json().catch(() => ({})) as { error?: { message?: string } };
         setError(data?.error?.message ?? 'Download failed');
