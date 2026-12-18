@@ -82,7 +82,7 @@ export interface BinCustomization {
   lipStyle: LipStyle;
   fingerSlide: FingerSlide;
   wallCutout: WallCutoutConfig;
-  height: number;
+  height: number; // gridfinity units (1-20), default 4
 }
 
 export interface PlacedItem {
