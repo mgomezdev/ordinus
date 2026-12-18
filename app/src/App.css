@@ -110,12 +110,6 @@
    Auth Components
    ============================== */
 
-/* Auth Modal */
-
-/* Auth Form */
-
-/* User Menu */
-
 /* ── Status Bar ──────────────────────────────────────────── */
 .app-status-bar {
   display: flex;
@@ -530,8 +524,6 @@
 .workspace-live-status p { margin: .3rem 0; line-height: 1.45; }
 .workspace-live-status [role="alert"] { color: var(--invalid-secondary); }
 .workspace-live-status button { margin: .3rem .5rem .3rem 0; }
-
-/* Read-only canvas overlay */
 
 .reference-image-toolbar {
   display: flex;
@@ -2078,10 +2070,6 @@
   background: rgba(255, 107, 107, 0.3);
 }
 
-/* Reference Image Uploader */
-
-/* Library Selector */
-
 /* Touch/Mobile Support */
 
 /* Prevent browser gestures on draggable/interactive elements */
@@ -2349,8 +2337,6 @@
   font-family: var(--font-body);
   margin-bottom: var(--space-md);
 }
-
-/* Layout List */
 
 /* Keyboard Help Button */
 .keyboard-help-button {
@@ -2802,8 +2788,6 @@
   color: white;
 }
 
-/* Auth prompt for non-authenticated users */
-
 /* ==============================
    Broken Image Placeholder
    ============================== */
@@ -2894,12 +2878,6 @@
 /* ==============================
    Layout Status Badges
    ============================== */
-
-/* Layout Action Buttons (in list items) */
-
-/* Toolbar Status Buttons */
-
-/* Save Dialog Notice */
 
 /* ==============================
    Submissions Badge

@@ -2,7 +2,9 @@
 
 `gridfinity_basic_cup.scad` is upstream [gridfinity_extended_openscad](https://github.com/ostat/gridfinity_extended_openscad)'s
 `combined/gridfinity_basic_cup.scad`. It is the only copy: the `bins_*` libraries name it as `baseModel` and ship no
-`.scad` of their own, so library reseed falls back to this template.
+`.scad` of their own, so library reseed falls back to this template. An external `LIBRARIES_DIR` copied from the repo
+before that change may still hold its own `gridfinity_basic_cup.scad`, which wins over this one: delete it there to pick
+up template updates.
 
 If generated bins behave unexpectedly, check this file first: the template changed in the commit below and several
 parameters were renamed or re-defaulted.

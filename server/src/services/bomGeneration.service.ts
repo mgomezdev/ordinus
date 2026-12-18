@@ -15,7 +15,7 @@ import { buildThreeMfViaLaminus } from './laminus.service.js';
 const CUSTOM_FILENAME_HASH_LENGTH = 8;
 const CUSTOM_BASE_MODEL_LIBRARY_ID = 'bins_standard';
 
-/** Base model for custom bins: the standard bins library's gridfinity_basic_cup.scad. */
+/** Base model for custom bins: the standard bins library's base model (the generator template, copied in by reseed). */
 export async function resolveCustomBaseModelPath(): Promise<string> {
   const rows = await db
     .select({ baseModelPath: libraries.baseModelPath })

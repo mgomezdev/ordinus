@@ -10,8 +10,6 @@ import { config } from '../config.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
-// From server/src/db or server/dist/db -> 3 levels up = repo root
-const GENERATOR_DIR = resolve(__dirname, '..', '..', '..', 'generator');
 
 export interface ManifestLibrary {
   id: string;
@@ -169,7 +167,7 @@ async function reseedLibraryDataTx(
     if (libIndex.baseModel) {
       // A library may ship its own base model; otherwise use the generator's template of that name.
       const ownScad = resolve(libDir, libIndex.baseModel);
-      const srcScad = existsSync(ownScad) ? ownScad : resolve(GENERATOR_DIR, libIndex.baseModel);
+      const srcScad = existsSync(ownScad) ? ownScad : resolve(config.GRIDFINITY_GENERATOR_DIR, libIndex.baseModel);
       if (existsSync(srcScad)) {
         const destScadDir = resolve(generatorModelsDir, lib.id);
         mkdirSync(destScadDir, { recursive: true });

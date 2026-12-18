@@ -6,6 +6,7 @@ import pino from 'pino';
 
 const GENERATOR_SCAD = `${sep}generator${sep}gridfinity_basic_cup.scad`;
 const reads = vi.hoisted(() => [] as string[]);
+const writes = vi.hoisted(() => [] as [string, string][]);
 
 // The library ships no .scad of its own; only the generator template exists.
 vi.mock('node:fs', () => ({
@@ -31,7 +32,7 @@ vi.mock('node:fs', () => ({
   existsSync: vi.fn((filePath: string) => !String(filePath).endsWith(`tpl-lib${sep}gridfinity_basic_cup.scad`)),
   mkdirSync: vi.fn(),
   copyFileSync: vi.fn(),
-  writeFileSync: vi.fn(),
+  writeFileSync: vi.fn((p: string, data: Buffer) => { writes.push([String(p), Buffer.from(data).toString()]); }),
 }));
 
 vi.mock('../src/logger.js', async () => {
@@ -57,5 +58,6 @@ describe('reseedLibraryData — base model falls back to the generator template'
     const rows = await client.execute(`SELECT base_model_path FROM libraries WHERE id = 'tpl-lib'`);
     expect(rows.rows[0]?.base_model_path).toMatch(/tpl-lib[\\/]gridfinity_basic_cup\.scad$/);
     expect(reads.some(p => p.endsWith(GENERATOR_SCAD))).toBe(true);
+    expect(writes.find(([p]) => p.endsWith(`tpl-lib${sep}gridfinity_basic_cup.scad`))?.[1]).toBe('// template');
   });
 });
