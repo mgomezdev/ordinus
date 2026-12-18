@@ -1,0 +1,3 @@
+[submodule "tools/gridfinity-dev/gridfinity_extended_openscad"]
+	path = tools/gridfinity-dev/gridfinity_extended_openscad
+	url = https://github.com/ostat/gridfinity_extended_openscad.git

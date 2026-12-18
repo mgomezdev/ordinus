@@ -1,51 +1,6 @@
-import type { CustomBinSpec } from '@gridfinity/shared';
+import type { CustomBinSpec, BinCustomization, Category, ComputedSpacer, Dimensions, FingerSlide, GeneratorParams, GridResult, GridSpacerConfig, ImperialFormat, InteractionMode, Library, LibraryManifest, LipStyle, Rotation, SpacerMode, UnitSystem, WallCutoutConfig, WallPattern } from '@gridfinity/shared';
 
-export type UnitSystem = 'metric' | 'imperial';
-export type ImperialFormat = 'decimal' | 'fractional';
-
-export interface Dimensions {
-  width: number;
-  depth: number;
-  unit: UnitSystem;
-}
-
-export type Rotation = 0 | 90 | 180 | 270;
-
-export type SpacerMode = 'none' | 'one-sided' | 'symmetrical';
-
-export interface GridSpacerConfig {
-  horizontal: SpacerMode;
-  vertical: SpacerMode;
-}
-
-export interface ComputedSpacer {
-  id: string;
-  position: 'left' | 'right' | 'top' | 'bottom';
-  size: number;
-  renderX: number;
-  renderY: number;
-  renderWidth: number;
-  renderHeight: number;
-}
-
-export interface GridResult {
-  gridX: number;
-  gridY: number;
-  actualWidth: number;
-  actualDepth: number;
-  gapWidth: number;
-  gapDepth: number;
-  spacers?: ComputedSpacer[];
-}
-
-export interface Category {
-  id: string;
-  name: string;
-  color?: string;
-  order?: number;
-}
-
-export type GeneratorParams = Record<string, unknown>;
+export type { BinCustomization, Category, ComputedSpacer, Dimensions, FingerSlide, GeneratorParams, GridResult, GridSpacerConfig, ImperialFormat, InteractionMode, Library, LibraryManifest, LipStyle, Rotation, SpacerMode, UnitSystem, WallCutoutConfig, WallPattern };
 
 export interface LibraryItem {
   id: string;
@@ -103,7 +58,6 @@ export interface DragData {
   snapStep?: number;
 }
 
-
 export interface ReferenceImage {
   id: string;
   name: string;
@@ -118,16 +72,6 @@ export interface ReferenceImage {
   rotation: Rotation;
   /** Perspective-aligned to the grid corners: stretched to its box, no scale/rotate. */
   isAligned?: boolean;
-}
-
-export type WallPattern = 'grid' | 'hexgrid' | 'voronoi' | 'voronoigrid' | 'voronoihexgrid';
-export type LipStyle = 'normal' | 'reduced' | 'minimum' | 'none';
-export type FingerSlide = 'none' | 'rounded' | 'chamfered';
-export interface WallCutoutConfig {
-  front: boolean;
-  back: boolean;
-  left: boolean;
-  right: boolean;
 }
 
 export type CustomizableField = 'wallPatternEnabled' | 'wallPattern' | 'lipStyle' | 'fingerSlide' | 'wallCutout' | 'height';
@@ -160,15 +104,6 @@ export type CustomizableFieldDef =
   | CustomizableSelectFieldDef
   | CustomizableNumericFieldDef
   | CustomizableWallCutoutFieldDef;
-
-export interface BinCustomization {
-  wallPatternEnabled: boolean;
-  wallPattern: WallPattern;
-  lipStyle: LipStyle;
-  fingerSlide: FingerSlide;
-  wallCutout: WallCutoutConfig;
-  height: number;  // gridfinity units (1-20), default 4
-}
 
 export const DEFAULT_BIN_CUSTOMIZATION: BinCustomization = {
   wallPatternEnabled: false,
@@ -231,26 +166,6 @@ export interface LibraryMeta {
 }
 
 export type ImageViewMode = 'ortho' | 'perspective';
-
-export type InteractionMode = 'items' | 'images';
-
-// Multi-library system types
-export interface Library {
-  id: string;
-  name: string;
-  path: string;
-  isEnabled: boolean;
-  itemCount?: number;
-}
-
-export interface LibraryManifest {
-  version: string;
-  libraries: {
-    id: string;
-    name: string;
-    path: string;
-  }[];
-}
 
 export interface LibraryIndex {
   version: string;

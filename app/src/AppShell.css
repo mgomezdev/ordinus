@@ -223,32 +223,6 @@
   color: var(--text-tertiary);
 }
 
-.status-submit-btn {
-  padding: 6px 18px;
-  background: var(--accent-primary);
-  color: #fff;
-  border: none;
-  border-radius: 20px;
-  font-size: var(--text-sm);
-  font-weight: var(--font-semibold);
-  cursor: pointer;
-  font-family: inherit;
-  transition: opacity 0.15s;
-  white-space: nowrap;
-  letter-spacing: var(--tracking-wide);
-}
-
-.status-submit-btn:hover:not(:disabled) {
-  opacity: 0.85;
-  background: var(--accent-primary);
-  border-color: transparent;
-}
-
-.status-submit-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
 .keyboard-help-button {
   width: 32px;
   height: 32px;
@@ -270,20 +244,4 @@
   background: var(--accent-primary);
   color: white;
   border-color: var(--accent-primary);
-}
-
-.read-only-banner {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  padding: var(--space-sm) var(--space-lg);
-  background: #ECFDF5;
-  border-top: 2px solid #059669;
-  color: #047857;
-  font-size: var(--text-sm);
-  font-weight: var(--font-medium);
-  font-family: var(--font-body);
-  text-align: center;
-  z-index: 5000;
 }

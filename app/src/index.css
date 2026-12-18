@@ -11,35 +11,26 @@
   --accent-primary: #007AFF;
   --accent-secondary: #0062cc;
   --accent-hover: #0062cc;
-  --accent-glow: rgba(0, 122, 255, 0.2);
   --accent-alpha-10: rgba(0, 122, 255, 0.1);
 
   /* Blue scale — remap to iOS blue family */
   --blue-50: #EFF6FF;
   --blue-100: #DBEAFE;
   --blue-200: #BFDBFE;
-  --blue-300: #93C5FD;
   --blue-400: #60A5FA;
   --blue-500: #007AFF;
   --blue-600: #0062cc;
   --blue-700: #1D4ED8;
-  --blue-800: #1E40AF;
-  --blue-900: #1E3A8A;
 
   /* Grid canvas */
   --grid-primary: #007AFF;
-  --grid-secondary: #66B2FF;
   --grid-alpha-10: rgba(0, 122, 255, 0.08);
-  --grid-alpha-20: rgba(0, 122, 255, 0.15);
-  --grid-alpha-30: rgba(0, 122, 255, 0.25);
   --grid-cell-bg: rgba(0, 122, 255, 0.05);
-  --grid-cell-border: rgba(0, 122, 255, 0.20);
   --border-focus: #007AFF;
 
   /* Borders — DA surface-variant */
   --border-primary: #dbe4e7;
   --border-secondary: #eaeff2;
-  --border-elevated: #dbe4e7;
 
   /* Text */
   --text-primary: #1a1a1a;
@@ -55,10 +46,6 @@
   /* Valid State */
   --valid-primary: #10B981;
   --valid-secondary: #059669;
-  --valid-dark: #047857;
-  --valid-bg: #ECFDF5;
-  --valid-border: #A7F3D0;
-  --valid-alpha-40: rgba(16, 185, 129, 0.15);
 
   /* Invalid State */
   --invalid-primary: #EF4444;
@@ -68,9 +55,6 @@
   --invalid-alpha-40: rgba(239, 68, 68, 0.1);
 
   /* Spacer State */
-  --spacer-primary: #6366F1;
-  --spacer-secondary: #4F46E5;
-  --spacer-bg: rgba(99, 102, 241, 0.08);
   --spacer-alpha-40: rgba(99, 102, 241, 0.12);
 
   /* Snap Preview Valid State (blue-500 per Tailwind) */
@@ -112,26 +96,19 @@
   --text-base: 0.875rem;
   --text-lg: 1rem;
   --text-xl: 1.25rem;
-  --text-2xl: 1.5rem;
-  --text-3xl: 1.75rem;
 
   /* Font Weights */
   --font-normal: 400;
   --font-medium: 500;
   --font-semibold: 600;
   --font-bold: 700;
-  --font-black: 800;
 
   /* Line Heights */
-  --leading-tight: 1.25;
   --leading-normal: 1.5;
   --leading-relaxed: 1.75;
 
   /* Letter Spacing */
-  --tracking-tight: -0.025em;
-  --tracking-normal: 0;
   --tracking-wide: 0.025em;
-  --tracking-wider: 0.05em;
   --tracking-widest: 0.075em;
 
   /* Spacing Scale */
@@ -141,7 +118,6 @@
   --space-lg: 1rem;
   --space-xl: 1.5rem;
   --space-2xl: 2rem;
-  --space-3xl: 3rem;
 
   /* Border Radius */
   --radius-sm: 4px;
@@ -150,16 +126,13 @@
   --radius-xl: 12px;
 
   /* Shadows */
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04);
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
   --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.06), 0 2px 4px -2px rgba(0, 0, 0, 0.04);
   --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.06), 0 4px 6px -4px rgba(0, 0, 0, 0.04);
 
   /* Layout */
   --sidebar-width: 240px;
-  --bom-width: 200px;
   --preview-max-width: 700px;
-  --container-max-width: 1400px;
   --header-height: 52px;
   --status-bar-height: 44px;
   --sidebar-section-header-height: 40px;

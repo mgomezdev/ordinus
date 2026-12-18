@@ -165,7 +165,9 @@ async function reseedLibraryDataTx(
     // Copy base model (.scad) if present
     let baseModelPath: string | null = null;
     if (libIndex.baseModel) {
-      const srcScad = resolve(libDir, libIndex.baseModel);
+      // A library may ship its own base model; otherwise use the generator's template of that name.
+      const ownScad = resolve(libDir, libIndex.baseModel);
+      const srcScad = existsSync(ownScad) ? ownScad : resolve(config.GRIDFINITY_GENERATOR_DIR, libIndex.baseModel);
       if (existsSync(srcScad)) {
         const destScadDir = resolve(generatorModelsDir, lib.id);
         mkdirSync(destScadDir, { recursive: true });

@@ -61,7 +61,7 @@ infra/.env
 tools/gridfinity-generator/bins_*/
 
 # Parameterized library generated assets (bins_standard, bins_labeled, bins_shadowbox)
-# These are generated on server boot — only index.json and *.scad belong in git
+# These are generated on server boot — only index.json belongs in git (the .scad is generator/'s template)
 packages/app/public/libraries/bins_*/**.stl
 packages/app/public/libraries/bins_*/**.png
 
