@@ -46,7 +46,6 @@
 .order-cap-label { font-size: 0.875rem; color: var(--text-secondary); margin-top: var(--space-xs); }
 
 .order-summary-panel { background: var(--surface); border: 1px solid var(--border-primary); border-radius: var(--radius-md); padding: var(--space-lg); position: sticky; top: var(--space-xl); }
-.order-panel-title { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); margin: 0 0 var(--space-md); }
 .order-total-row { display: flex; justify-content: space-between; padding: var(--space-xs) 0; font-size: 0.9375rem; color: var(--text-primary); }
 .order-total-row.grand { font-weight: 700; border-top: 2px solid var(--border-primary); padding-top: var(--space-sm); margin-top: var(--space-xs); }
 .order-tbd-note { font-size: 0.75rem; color: #b45309; background: #fef3c7; padding: var(--space-sm); border-radius: var(--radius-sm); margin: var(--space-sm) 0; }
