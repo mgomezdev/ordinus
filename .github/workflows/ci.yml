@@ -6,9 +6,15 @@ name: ci
 #   production build, Playwright E2E against the dev stack and nginx image, and the Docker
 #   image -> Concordia cross-service E2E (Ordinus -> Themis contract).
 #
-# `ci-success` depends on every gate, so branch protection only needs to
-# require that one check. Publishing to GHCR/Docker Hub runs on push to main
-# only, after every gate has passed.
+# Tiers (.github/scripts/ci_gate.py decides):
+# - PR into develop: every gate below, except e2e-push when the change touches
+#   only app/ (the frontend, not app/public/libraries/), docs or Markdown. Skips allowed. Check: `ci-success`.
+# - PR into main (a release), every push and manual run: every gate, no skips.
+#   On a PR into main the check is named `release-gate`, so a lax `ci-success`
+#   left on a commit (a develop PR retargeted to main) cannot satisfy it.
+#   Retargeting starts no run: push a commit or close/reopen the PR to get one.
+# The two long Playwright jobs run as parallel shards. Publishing to GHCR/Docker
+# Hub runs on push to main only, after every gate has passed.
 
 on:
   pull_request:
@@ -28,6 +34,35 @@ env:
   NODE_VERSION: "24"
 
 jobs:
+  # server=false only on a PR into develop whose files are all under app/ (except
+  # app/public/libraries/, the server's seed data) or docs/, or Markdown: the
+  # Ordinus -> Themis edge (e2e-push) cannot move there.
+  # Anything else, or a diff that cannot be computed, sets server=true.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      server: ${{ steps.filter.outputs.server }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: filter
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          server=true
+          # --no-renames: a server file renamed into app/ is listed under its old path too.
+          if [ "$EVENT" = "pull_request" ] && [ "$BASE_REF" != "main" ] && files="$(git diff --name-only --no-renames "$BASE_SHA"...HEAD)" && [ -n "$files" ]; then
+            # app/public/libraries/ is server seed data (reseedLibraries.ts, baked into the image), not frontend.
+            other="$( { grep -E '^app/public/libraries/' <<<"$files" || true; grep -vE '^(app|docs)/|\.md$' <<<"$files" || true; } | grep -c . || true)"
+            if [ "$other" = "0" ]; then server=false; fi
+          fi
+          echo "server=$server" | tee -a "$GITHUB_OUTPUT"
+
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -106,7 +141,7 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: tools/library-builder/requirements.txt
-      - run: pip install -r tools/library-builder/requirements.txt pytest
+      - run: pip install -r tools/library-builder/requirements.txt pytest pyyaml
       - run: npm run test:py
 
   build:
@@ -125,6 +160,12 @@ jobs:
     # Playwright 1.58 supports this image; ubuntu-latest moved to unsupported 26.04.
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    # Three shards of the dev-stack suite (Playwright --shard), each with its own
+    # dev servers and in-memory database. Together they run every test once.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -144,7 +185,7 @@ jobs:
       # The API dev server resolves @gridfinity/shared from its built dist.
       - run: npm run build --workspace=shared
       # Playwright starts the Vite dev server and the API (test mode, in-memory DB).
-      - run: npm run test:e2e
+      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/3
         env:
           CI: "true"
           # Optional dedicated test secret; absent on fork PRs, Playwright
@@ -153,7 +194,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             app/playwright-report/
             app/test-results/
@@ -190,10 +231,16 @@ jobs:
 
   # Exercise SSE through nginx, persistent SQLite, scoped images and the Python
   # renderer using the exact image built for this change. No external services.
+  # One job per spec, in parallel, each against its own container (the specs
+  # ran one after another with --workers=1 before; each still does).
   e2e-container:
     needs: [image]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        spec: [live-collaboration, guest-preview, user-stl-processing]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -228,7 +275,7 @@ jobs:
           done
           exit 1
       - name: Test packaged collaboration, guest previews and STL rendering
-        run: npm run test:e2e -- live-collaboration.spec.ts guest-preview.spec.ts user-stl-processing.spec.ts --workers=1
+        run: npm run test:e2e -- ${{ matrix.spec }}.spec.ts --workers=1
         env:
           CI: "true"
           TARGET: docker
@@ -238,7 +285,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-container-report
+          name: playwright-container-report-${{ matrix.spec }}
           path: |
             app/playwright-report/
             app/test-results/
@@ -253,8 +300,15 @@ jobs:
   # mock-spoolman + themis + ordinus) against this change's image, proving it
   # still satisfies the Themis operations Ordinus calls
   # (see themis/scripts/ordinus_contract.py).
+  # On a PR into develop only when the change can reach the server (see
+  # `changes`); always on a release PR into main, pushes and manual runs.
   e2e-push:
-    needs: [image]
+    needs: [image, changes]
+    if: >-
+      needs.changes.outputs.server != 'false'
+      || github.event_name == 'push'
+      || github.event_name == 'workflow_dispatch'
+      || github.event.pull_request.base.ref == 'main'
     permissions:
       contents: read
       packages: read
@@ -269,19 +323,22 @@ jobs:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
 
-  # Single required check for branch protection.
+  # The one check each branch ruleset requires: `ci-success` (develop) or, on a
+  # PR into main, `release-gate` (main). Lax on PRs into develop (success or
+  # skipped), strict on PRs into main, pushes and manual runs (success only).
   ci-success:
+    name: ${{ github.event.pull_request.base.ref == 'main' && 'release-gate' || 'ci-success' }}
     if: always()
-    needs: [lint, typecheck, test-app, test-server, test-python, build, e2e, image, e2e-container, e2e-push]
+    needs: [changes, lint, typecheck, test-app, test-server, test-python, build, e2e, image, e2e-container, e2e-push]
     runs-on: ubuntu-latest
     steps:
-      - name: Verify all gates passed
-        run: |
-          if [ "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}" = "true" ]; then
-            echo "One or more required jobs did not succeed:"
-            echo '${{ toJSON(needs) }}'
-            exit 1
-          fi
+      - uses: actions/checkout@v7
+      - name: Verify every gate this tier needs passed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: python3 .github/scripts/ci_gate.py
 
   publish:
     needs: [ci-success]
