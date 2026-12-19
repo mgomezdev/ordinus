@@ -266,7 +266,7 @@ jobs:
           docker run -d --name ordinus-e2e -p 127.0.0.1:32888:80 \
             --mount "type=bind,source=$RUNNER_TEMP/ordinus-admin-password,target=/run/admin-password,readonly" \
             -e ADMIN_SETUP_PASSWORD_FILE=/run/admin-password \
-            -e NODE_ENV=test -e AUTH_COOKIE_SECURE=false \
+            -e NODE_ENV=test -e AUTH_COOKIE_SECURE=false -e LOG_LEVEL=info \
             -e CORS_ORIGIN=http://localhost:32888 -e PUBLIC_URL=http://localhost:32888 \
             ordinus:ci
           for _attempt in {1..60}; do
@@ -274,13 +274,29 @@ jobs:
             sleep 2
           done
           exit 1
+      - name: DIAG time the STL pipeline inside the container
+        if: matrix.spec == 'user-stl-processing'
+        run: |
+          docker cp app/e2e/fixtures/bin_2x3.stl ordinus-e2e:/tmp/diag.stl
+          docker exec ordinus-e2e sh -c 'nproc; python3 --version; echo HOME=$HOME; python3 -c "import numpy; numpy.show_config()" 2>&1 | grep -iA3 "blas\|threading" | head -20'
+          for i in 1 2 3; do
+            docker exec ordinus-e2e sh -c "mkdir -p /tmp/o$i; s=\$(date +%s.%N); python3 /app/scripts/py/process_stl.py --input /tmp/diag.stl --output-dir /tmp/o$i --id d$i > /tmp/o$i/out.json 2>/tmp/o$i/err.txt; echo run$i rc=\$? \$(echo \"\$(date +%s.%N) - \$s\" | bc 2>/dev/null || date +%s.%N)s; tail -c 400 /tmp/o$i/err.txt"
+          done
+          docker exec ordinus-e2e sh -c 'cd /app/scripts/py && python3 -c "
+          import cProfile,pstats,sys
+          sys.argv=[\"p\",\"--input\",\"/tmp/diag.stl\",\"--output-dir\",\"/tmp/o9\",\"--id\",\"d9\"]
+          import os; os.makedirs(\"/tmp/o9\",exist_ok=True)
+          import process_stl
+          cProfile.run(\"process_stl.main()\",\"/tmp/prof\")
+          " > /dev/null; python3 -c "import pstats; pstats.Stats(\"/tmp/prof\").sort_stats(\"cumulative\").print_stats(25)" | tail -40'
+          docker stats --no-stream ordinus-e2e
       - name: Test packaged collaboration, guest previews and STL rendering
         run: npm run test:e2e -- ${{ matrix.spec }}.spec.ts --workers=1
         env:
           CI: "true"
           TARGET: docker
       - name: Container diagnostics
-        if: failure()
+        if: always()
         run: docker logs ordinus-e2e
       - uses: actions/upload-artifact@v7
         if: failure()
