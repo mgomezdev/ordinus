@@ -1,6 +1,7 @@
 import { EventEmitter } from 'events';
 import { spawn } from 'child_process';
 import fs from 'fs/promises';
+import os from 'os';
 import path from 'path';
 import { config } from '../config.js';
 import { logger } from '../logger.js';
@@ -28,17 +29,50 @@ function runPython(args: string[]): Promise<void> {
   });
 }
 
+interface QueuedJob {
+  hash: string;
+  start: () => Promise<void>;
+}
+
+/**
+ * Each job runs OpenSCAD and five renders. At most `maxWorkers` run at once: a fresh install seeds every library
+ * item on boot (~75 jobs), and running them all at once saturates the CPU for minutes, slowing user STL uploads
+ * from seconds to more than a minute. User customizations queue ahead of library seeds.
+ */
 export class GenerationPipelineService extends EventEmitter {
   private readonly jobs = new Map<string, Promise<void>>();
   private readonly generatedDir: string;
   private readonly generatorDir: string;
   private readonly libraryBuilderDir: string;
+  private readonly maxWorkers: number;
+  private running = 0;
+  private readonly customQueue: QueuedJob[] = [];
+  private readonly libraryQueue: QueuedJob[] = [];
 
-  constructor(generatedDir: string, generatorDir: string, libraryBuilderDir: string) {
+  static defaultWorkers(cpus = os.availableParallelism()): number {
+    return Math.max(1, Math.floor(cpus / 2));
+  }
+
+  constructor(
+    generatedDir: string,
+    generatorDir: string,
+    libraryBuilderDir: string,
+    maxWorkers = GenerationPipelineService.defaultWorkers(),
+  ) {
     super();
     this.generatedDir = generatedDir;
     this.generatorDir = generatorDir;
     this.libraryBuilderDir = libraryBuilderDir;
+    this.maxWorkers = Math.max(1, maxWorkers);
+  }
+
+  backlog(): { running: number; queued: number } {
+    return { running: this.running, queued: this.customQueue.length + this.libraryQueue.length };
+  }
+
+  /** Hash of the job that starts next, if any. */
+  nextQueued(): string | undefined {
+    return (this.customQueue[0] ?? this.libraryQueue[0])?.hash;
   }
 
   async getStatus(hash: string): Promise<GenerationStatus> {
@@ -123,17 +157,33 @@ export class GenerationPipelineService extends EventEmitter {
     baseModelPath: string,
     subdir: 'library' | 'custom',
   ): void {
-    const job = this.runJob(hash, params, baseModelPath, subdir)
-      .catch((err) => {
-        // runJob catches its own errors internally, but guard here too so a
-        // stray rejection can never become an unhandled promise rejection.
-        const msg = err instanceof Error ? err.message : String(err);
-        logger.error({ hash, subdir, err: msg }, 'generation: unhandled job rejection');
-      })
-      .finally(() => {
-        this.jobs.delete(hash);
-      });
+    const job = new Promise<void>((resolve) => {
+      const start = () => this.runJob(hash, params, baseModelPath, subdir)
+        .catch((err) => {
+          // runJob catches its own errors internally, but guard here too so a
+          // stray rejection can never become an unhandled promise rejection.
+          const msg = err instanceof Error ? err.message : String(err);
+          logger.error({ hash, subdir, err: msg }, 'generation: unhandled job rejection');
+        })
+        .finally(() => {
+          this.jobs.delete(hash);
+          this.running--;
+          resolve();
+          this.pump();
+        });
+      (subdir === 'custom' ? this.customQueue : this.libraryQueue).push({ hash, start });
+    });
     this.jobs.set(hash, job);
+    this.pump();
+  }
+
+  private pump(): void {
+    while (this.running < this.maxWorkers) {
+      const next = this.customQueue.shift() ?? this.libraryQueue.shift();
+      if (!next) return;
+      this.running++;
+      void next.start();
+    }
   }
 
   private async runJob(
@@ -180,4 +230,5 @@ export const generationPipeline = new GenerationPipelineService(
   config.GENERATED_STL_DIR,
   config.GRIDFINITY_GENERATOR_DIR,
   config.LIBRARY_BUILDER_DIR,
+  config.MAX_GENERATION_WORKERS,
 );

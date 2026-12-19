@@ -192,3 +192,68 @@ describe('seed', () => {
     await expect(fs.access(path.join(tmpDir, 'custom', 'lib-hash'))).rejects.toThrow();
   });
 });
+
+describe('concurrency', () => {
+  // A spawned child that stays running until release() closes it.
+  function makeHeldSpawns() {
+    const pending: Array<{ args: string[]; close: () => void }> = [];
+    mockSpawn.mockImplementation(((_cmd: string, args: string[]) => ({
+      on: (ev: string, fn: (code: number) => void) => { if (ev === 'close') pending.push({ args, close: () => fn(0) }); },
+      stdout: { on: vi.fn() },
+      stderr: { on: vi.fn() },
+    })) as never);
+    return {
+      running: () => pending.length,
+      // Close the running step of the job whose files live under .../<hash>/.
+      release: (hash: string) => {
+        const i = pending.findIndex((p) => p.args.some((a) => a.includes(`${path.sep}${hash}${path.sep}`)));
+        if (i < 0) throw new Error(`no running step for ${hash}`);
+        pending.splice(i, 1)[0].close();
+      },
+    };
+  }
+
+  const scriptOf = (call: unknown[]) => (call[1] as string[])[1];   // params.json path holds the hash
+
+  // Jobs touch the real filesystem before each spawn; wait until the held-spawn count stops moving.
+  async function settle() {
+    for (let i = 0; i < 50; i++) await new Promise((r) => setTimeout(r, 2));
+  }
+
+  it('runs at most maxWorkers jobs at once and starts the next when one finishes', async () => {
+    const held = makeHeldSpawns();
+    const capped = new GenerationPipelineService(tmpDir, '/fake/generator', '/fake/libbuilder', 2);
+    for (const h of ['a', 'b', 'c', 'd']) await capped.seed(h, { width: [2, 0] }, '/fake/base.scad');
+    await settle();
+    expect(held.running()).toBe(2);
+    expect(capped.backlog()).toEqual({ running: 2, queued: 2 });
+    expect(await capped.getStatus('d')).toBe('pending');          // queued jobs still report pending
+
+    held.release('a');                                            // job a: STL step done -> its ortho render spawns
+    await settle();
+    expect(held.running()).toBe(2);                               // still a + b, no third job yet
+    expect(capped.backlog().queued).toBe(2);
+    for (let i = 0; i < 5; i++) { held.release('a'); await settle(); } // a's five renders
+    expect(capped.backlog()).toEqual({ running: 2, queued: 1 });  // c started in a's slot
+    expect(held.running()).toBe(2);
+    held.release('c');                                            // c really is the one running now
+  });
+
+  it('runs a user customization before library seeds that are still queued', async () => {
+    makeHeldSpawns();
+    const capped = new GenerationPipelineService(tmpDir, '/fake/generator', '/fake/libbuilder', 1);
+    for (const h of ['lib1', 'lib2', 'lib3']) await capped.seed(h, { width: [2, 0] }, '/fake/base.scad');
+    await capped.enqueue('user1', { width: [2, 0] }, '/fake/base.scad');
+    await settle();
+    expect(mockSpawn).toHaveBeenCalledTimes(1);
+    expect(scriptOf(mockSpawn.mock.calls[0])).toContain(path.join('library', 'lib1'));
+    expect(capped.backlog()).toEqual({ running: 1, queued: 3 });
+    expect(capped.nextQueued()).toBe('user1');
+  });
+
+  it('defaults to half the CPUs, at least one', () => {
+    expect(GenerationPipelineService.defaultWorkers(4)).toBe(2);
+    expect(GenerationPipelineService.defaultWorkers(1)).toBe(1);
+    expect(GenerationPipelineService.defaultWorkers(9)).toBe(4);
+  });
+});

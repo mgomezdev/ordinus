@@ -310,7 +310,8 @@ Defined and validated in `server/src/config.ts` via Zod:
 | `GENERATED_STL_DIR` | `./data/generated` | Generated bin STLs + 3MF archives |
 | `THUMBNAIL_DIR` | `./data/thumbnails` | Layout SVG thumbnails |
 | `CORS_ORIGIN` | `http://localhost:5173` | Allowed CORS origin |
-| `MAX_STL_WORKERS` | `2` | Python generation worker concurrency |
+| `MAX_STL_WORKERS` | `2` | Concurrent user STL uploads processed (Python) |
+| `MAX_GENERATION_WORKERS` | half the CPUs (min 1) | Concurrent bin generations (OpenSCAD + renders); user customizations go ahead of library seeds |
 | `LOG_LEVEL` | `info` | Pino log level |
 
 Frontend env (in `app/.env` or `app/.env.local`):
