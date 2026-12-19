@@ -8,10 +8,11 @@ name: ci
 #
 # Tiers (.github/scripts/ci_gate.py decides):
 # - PR into develop: every gate below, except e2e-push when the change touches
-#   only app/ (the frontend), docs or Markdown. Skips allowed. Check: `ci-success`.
+#   only app/ (the frontend, not app/public/libraries/), docs or Markdown. Skips allowed. Check: `ci-success`.
 # - PR into main (a release), every push and manual run: every gate, no skips.
 #   On a PR into main the check is named `release-gate`, so a lax `ci-success`
 #   left on a commit (a develop PR retargeted to main) cannot satisfy it.
+#   Retargeting starts no run: push a commit or close/reopen the PR to get one.
 # The two long Playwright jobs run as parallel shards. Publishing to GHCR/Docker
 # Hub runs on push to main only, after every gate has passed.
 
@@ -33,8 +34,9 @@ env:
   NODE_VERSION: "24"
 
 jobs:
-  # server=false only on a PR into develop whose files are all under app/ or
-  # docs/, or Markdown: the Ordinus -> Themis edge (e2e-push) cannot move there.
+  # server=false only on a PR into develop whose files are all under app/ (except
+  # app/public/libraries/, the server's seed data) or docs/, or Markdown: the
+  # Ordinus -> Themis edge (e2e-push) cannot move there.
   # Anything else, or a diff that cannot be computed, sets server=true.
   changes:
     runs-on: ubuntu-latest
@@ -55,7 +57,8 @@ jobs:
           server=true
           # --no-renames: a server file renamed into app/ is listed under its old path too.
           if [ "$EVENT" = "pull_request" ] && [ "$BASE_REF" != "main" ] && files="$(git diff --name-only --no-renames "$BASE_SHA"...HEAD)" && [ -n "$files" ]; then
-            other="$(grep -cvE '^(app|docs)/|\.md$' <<<"$files" || true)"
+            # app/public/libraries/ is server seed data (reseedLibraries.ts, baked into the image), not frontend.
+            other="$( { grep -E '^app/public/libraries/' <<<"$files" || true; grep -vE '^(app|docs)/|\.md$' <<<"$files" || true; } | grep -c . || true)"
             if [ "$other" = "0" ]; then server=false; fi
           fi
           echo "server=$server" | tee -a "$GITHUB_OUTPUT"

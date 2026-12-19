@@ -3,7 +3,6 @@ e2e-push when only the frontend changed; a release PR into main, every push and 
 gate."""
 import importlib.util
 import json
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -68,6 +67,10 @@ def test_only_e2e_push_is_conditional_and_it_always_runs_on_releases_pushes_and_
     for clause in ("needs.changes.outputs.server != 'false'", "github.event_name == 'push'",
                    "github.event_name == 'workflow_dispatch'", "github.event.pull_request.base.ref == 'main'"):
         assert clause in JOBS["e2e-push"]["if"]
+    # every clause is a top-level alternative: any one of them alone forces the job to run
+    assert [c.strip() for c in JOBS["e2e-push"]["if"].split("||")] == [
+        "needs.changes.outputs.server != 'false'", "github.event_name == 'push'",
+        "github.event_name == 'workflow_dispatch'", "github.event.pull_request.base.ref == 'main'"]
 
 
 def test_the_sharded_playwright_jobs_cover_every_shard_and_spec():
@@ -78,19 +81,25 @@ def test_the_sharded_playwright_jobs_cover_every_shard_and_spec():
     assert all((ROOT / "app" / "e2e" / "tests" / f"{spec}.spec.ts").exists() for spec in specs)
 
 
-FRONTEND_ONLY = re.compile(r"^(app|docs)/|\.md$")       # the `changes` filter's grep -vE pattern
+def _server_flag(*paths):
+    """Run the `changes` job's own counting line (taken from ci.yml) on these paths: True = e2e-push must run."""
+    line = next(ln.strip() for ln in JOBS["changes"]["steps"][1]["run"].splitlines() if ln.strip().startswith("other="))
+    out = subprocess.run(["bash", "-c", f'set -euo pipefail; files="$1"; {line}; echo "$other"', "_", "\n".join(paths)],
+                         capture_output=True, text=True, check=True).stdout.strip()
+    return out != "0"
 
 
-def test_the_filter_pattern_in_the_workflow_is_the_one_tested_here():
-    assert "grep -cvE '^(app|docs)/|\\.md$'" in JOBS["changes"]["steps"][1]["run"]
-
-
-@pytest.mark.parametrize("path", ["app/src/App.tsx", "app/e2e/tests/smoke.spec.ts", "docs/x.md", "README.md"])
+@pytest.mark.parametrize("path", ["app/src/App.tsx", "app/e2e/tests/smoke.spec.ts", "docs/x.md", "README.md",
+                                  "app/public/favicon.svg"])
 def test_frontend_docs_and_markdown_paths_may_skip_e2e_push(path):
-    assert FRONTEND_ONLY.search(path)
+    assert not _server_flag(path)
+    assert not _server_flag(path, "docs/y.md")
 
 
 @pytest.mark.parametrize("path", ["server/src/services/themis.service.ts", "shared/src/types.ts", "infra/nginx.conf",
-                                  "package-lock.json", ".github/workflows/ci.yml", "generator/generate_bin.py"])
+                                  "package-lock.json", ".github/workflows/ci.yml", "generator/generate_bin.py",
+                                  "app/public/libraries/manifest.json", "app/public/libraries/bins_standard/index.json",
+                                  "app/public/libraries/bins_standard/README.md"])
 def test_anything_else_runs_e2e_push(path):
-    assert not FRONTEND_ONLY.search(path)
+    assert _server_flag(path)
+    assert _server_flag("app/src/App.tsx", path)
