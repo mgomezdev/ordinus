@@ -222,7 +222,7 @@ When debugging rendering or visual issues, verify assumptions about the underlyi
 
 ## CI (`.github/workflows/ci.yml`)
 
-Runs on every PR and on push to `develop`/`main`: `lint`, `typecheck`, `test-app` / `test-server` (vitest coverage thresholds in `app/vitest.config.ts` / `server/vitest.config.ts` — ratchet them up, never down), `test-python`, `build`, `e2e` (Playwright vs. dev stack), `image` + `e2e-push` (Concordia cross-service E2E). `ci-success` aggregates all gates — require only that check in branch protection. `publish` runs on push to `main` after `ci-success`.
+Runs on every PR and on push to `develop`/`main`: `lint`, `typecheck`, `test-app` / `test-server` (vitest coverage thresholds in `app/vitest.config.ts` / `server/vitest.config.ts` — ratchet them up, never down), `test-python`, `build`, `e2e` (Playwright vs. dev stack), `image` + `e2e-push` (Concordia cross-service E2E). `e2e` (3 shards) and `e2e-container` (one job per spec) run in parallel. Tiers (`.github/scripts/ci_gate.py`, tested by `npm run test:py`): a PR into develop may skip `e2e-push` when it touches only `app/`, docs or Markdown, and reports `ci-success`; a PR into main, every push and manual run must pass every gate with no skips, and on a PR into main the check is named `release-gate`. Rulesets: develop requires `ci-success`, main requires `release-gate`. `publish` runs on push to `main` after `ci-success`.
 
 ## Quality Gate for Merges
 
