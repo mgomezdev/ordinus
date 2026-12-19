@@ -250,7 +250,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
         timeout-minutes: 10
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: ordinus-ci-image
           path: ${{ runner.temp }}/ordinus-image
@@ -313,7 +313,7 @@ jobs:
       contents: read
       packages: read
     # Auth-aware harness: https://github.com/mgomezdev/concordia/pull/21
-    uses: mgomezdev/concordia/.github/workflows/e2e.yml@6b79c6a1ef0c0d94a8f0fba95f3c6b6043beb132
+    uses: mgomezdev/concordia/.github/workflows/e2e.yml@ae54c718381a2e59df4cf2e7e3d348ff9270df12
     with:
       profile: push
       concordia_ref: 6b79c6a1ef0c0d94a8f0fba95f3c6b6043beb132
