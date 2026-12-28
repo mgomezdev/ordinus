@@ -12,7 +12,7 @@ import { computeParamHash } from '../utils/generationParams.js';
 import { getSetting } from './settings.service.js';
 import { buildThreeMfViaLaminus } from './laminus.service.js';
 
-const CUSTOM_FILENAME_HASH_LENGTH = 8;
+const FILENAME_KEY_LENGTH = 8;
 const CUSTOM_BASE_MODEL_LIBRARY_ID = 'bins_standard';
 
 /** Base model for custom bins: the standard bins library's base model (the generator template, copied in by reseed). */
@@ -83,16 +83,16 @@ function hashGeneratorParams(params: GeneratorParams): string {
   return (h >>> 0).toString(36);
 }
 
-function buildStlFilename(w: number, d: number, c: BinCustomization, defaultParams?: GeneratorParams): string {
+/** Readable size and options, then the key of the parameters the STL is built from: the words alone don't tell bins apart. */
+function buildStlFilename(cfg: Omit<UniqueConfig, 'filename'>): string {
+  const { widthUnits: w, heightUnits: d, customization: c } = cfg;
   const parts = [`bin_${w}x${d}x${c.height}`];
   if (c.lipStyle !== 'normal') parts.push(c.lipStyle);
   if (c.fingerSlide !== 'none') parts.push('fingerslid');
   if (c.wallPatternEnabled) parts.push('patterned');
   const { front, back, left, right } = c.wallCutout;
   if (front || back || left || right) parts.push('cutout');
-  if (defaultParams && Object.keys(defaultParams).length > 0) {
-    parts.push(hashGeneratorParams(defaultParams));
-  }
+  parts.push(computeParamHash(buildGenerateParams(cfg)).slice(0, FILENAME_KEY_LENGTH));
   return parts.join('_') + '.stl';
 }
 
@@ -117,7 +117,7 @@ async function addCustomBin(item: BOMItem, generatedMap: Map<string, UniqueConfi
     heightUnits: spec.depth,
     customization: { ...DEFAULT_CUSTOMIZATION, height: spec.height },
     qty: item.quantity,
-    filename: `bin_custom_${spec.width}x${spec.depth}x${spec.height}_${hash.slice(0, CUSTOM_FILENAME_HASH_LENGTH)}.stl`,
+    filename: `bin_custom_${spec.width}x${spec.depth}x${spec.height}_${hash.slice(0, FILENAME_KEY_LENGTH)}.stl`,
     baseModelPath: await resolveCustomBaseModelPath(),
     rawParams: params,
   });
@@ -176,21 +176,15 @@ export async function resolveItemSources(bomItems: BOMItem[]): Promise<{
       if (existing) {
         existing.qty += item.quantity;
       } else {
-        const filename = buildStlFilename(
-          item.widthUnits,
-          item.heightUnits,
-          c,
-          Object.keys(defaultParams).length > 0 ? defaultParams : undefined,
-        );
-        generatedMap.set(key, {
+        const config = {
           widthUnits: item.widthUnits,
           heightUnits: item.heightUnits,
           customization: c,
           qty: item.quantity,
-          filename,
           parameters: Object.keys(defaultParams).length > 0 ? defaultParams : undefined,
           baseModelPath,
-        });
+        };
+        generatedMap.set(key, { ...config, filename: buildStlFilename(config) });
       }
     }
   }
@@ -378,7 +372,7 @@ async function runGenerationPipeline(
   }
 }
 
-export function buildGenerateParams(cfg: UniqueConfig): Record<string, unknown> {
+export function buildGenerateParams(cfg: Omit<UniqueConfig, 'filename'> & { filename?: string }): Record<string, unknown> {
   if (cfg.rawParams) return cfg.rawParams;
   const c = cfg.customization;
   const params: Record<string, unknown> = {

@@ -26,6 +26,7 @@ import {
   triggerGeneration,
 } from './bomGeneration.service.js';
 import type { UniqueConfig } from './bomGeneration.service.js';
+import { computeParamHash } from '../utils/generationParams.js';
 
 // ── Seed helper ──────────────────────────────────────────────────────────────
 
@@ -293,5 +294,30 @@ describe('resolveItemSources — custom bins', () => {
 
   it('rejects a custom item with an invalid spec', async () => {
     await expect(resolveItemSources([{ ...customItem(1), customSpec: { ...spec, width: 2.3 } }])).rejects.toBeInstanceOf(AppError);
+  });
+});
+
+describe('resolveItemSources — generated STL names', () => {
+  const bin = (over: Partial<NonNullable<BOMItem['customization']>>, parameters?: BOMItem['parameters']): BOMItem => ({
+    ...BASE_BOM_ITEM, libraryId: 'gen-lib', itemId: 'bin-2x3', parameters,
+    customization: { wallPatternEnabled: false, wallPattern: 'grid', lipStyle: 'normal', fingerSlide: 'none', wallCutout: DEFAULT_WC, height: 4, ...over },
+  });
+  const names = async (items: BOMItem[]) => (await resolveItemSources(items)).uniqueConfigs.map((c) => c.filename);
+
+  it.each([
+    ['which walls are cut out', { wallCutout: { ...DEFAULT_WC, front: true } }, { wallCutout: { ...DEFAULT_WC, left: true } }],
+    ['the finger slide shape', { fingerSlide: 'rounded' as const }, { fingerSlide: 'chamfered' as const }],
+    ['the wall pattern', { wallPatternEnabled: true, wallPattern: 'grid' as const }, { wallPatternEnabled: true, wallPattern: 'voronoi' as const }],
+  ])('gives bins that differ only in %s their own file', async (_what, a, b) => {
+    const [first, second] = await names([bin(a), bin(b)]);
+    expect(first).not.toBe(second);
+  });
+
+  it('ends the name with the key of the parameters the STL is built from, the same every time', async () => {
+    const items = [bin({ wallCutout: { ...DEFAULT_WC, front: true } })];
+    const [config] = (await resolveItemSources(items)).uniqueConfigs;
+    const key = computeParamHash(buildGenerateParams(config!)).slice(0, 8);
+    expect(config!.filename).toBe(`bin_2x3x4_cutout_${key}.stl`);
+    expect(await names(items)).toEqual([config!.filename]);
   });
 });
