@@ -1,5 +1,6 @@
 import { test, expect, type Page, type Route } from '@playwright/test';
 import { SavedConfigsPage } from '../pages/SavedConfigsPage';
+import { swipeToEnd } from '../utils/touch';
 import type { ApiLayout } from '@gridfinity/shared';
 
 function makeLayout(overrides: Partial<ApiLayout> = {}): ApiLayout {
@@ -199,3 +200,43 @@ test('duplicate button clones layout and shows new card', async ({ page }) => {
   await expect(configs.card('Copy of Original')).toBeVisible({ timeout: 5000 });
 });
 
+test.describe('with more saved layouts than fit on screen', () => {
+  const LAYOUT_COUNT = 24;
+
+  async function openManyConfigs(page: Page): Promise<SavedConfigsPage> {
+    await skipWalkthrough(page);
+    await setupLayoutsMock(
+      page,
+      Array.from({ length: LAYOUT_COUNT }, (_, i) => makeLayout({ id: i + 1, name: `Drawer ${i + 1}` })),
+    );
+    const configs = new SavedConfigsPage(page);
+    await configs.goto();
+    await expect(configs.cards).toHaveCount(LAYOUT_COUNT);
+    return configs;
+  }
+
+  test('desktop width shows several cards per row', async ({ page }) => {
+    const configs = await openManyConfigs(page);
+    expect(await configs.cardsInFirstRow()).toBeGreaterThanOrEqual(4);
+  });
+
+  test('phone width shows one card per row without sideways overflow', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const configs = await openManyConfigs(page);
+
+    expect(await configs.cardsInFirstRow()).toBe(1);
+    const box = await configs.cards.first().boundingBox();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+  });
+
+  test.describe('on a touch phone', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+    test('swiping reaches the last card', async ({ page }) => {
+      const configs = await openManyConfigs(page);
+      await swipeToEnd(page);
+      await expect(configs.card(`Drawer ${LAYOUT_COUNT}`)).toBeInViewport({ ratio: 1 });
+    });
+  });
+});
