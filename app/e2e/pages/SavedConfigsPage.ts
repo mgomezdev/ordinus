@@ -36,6 +36,11 @@ export class SavedConfigsPage {
     return this.card(name).getByRole('button', { name: 'Duplicate' });
   }
 
+  async cardsInFirstRow(): Promise<number> {
+    const tops = await this.cards.evaluateAll((cards) => cards.map((card) => card.getBoundingClientRect().top));
+    return tops.filter((top) => top === tops[0]).length;
+  }
+
   async goto(): Promise<void> {
     await this.page.goto('/configs');
   }

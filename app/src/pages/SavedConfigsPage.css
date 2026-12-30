@@ -1,7 +1,11 @@
+/* Scrolls itself because .app-main clips. Side padding (not max-width) caps the
+   content, so the scrollbar and wheel area reach the window edge. */
 .saved-configs-page {
-  padding: var(--space-xl);
-  max-width: 1200px;
-  margin: 0 auto;
+  --content-max-width: 1200px;
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  padding: var(--space-xl) max(var(--space-xl), calc((100% - var(--content-max-width)) / 2));
 }
 
 .saved-configs-header { margin-bottom: var(--space-xl); }

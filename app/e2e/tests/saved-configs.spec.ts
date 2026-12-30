@@ -199,3 +199,46 @@ test('duplicate button clones layout and shows new card', async ({ page }) => {
   await expect(configs.card('Copy of Original')).toBeVisible({ timeout: 5000 });
 });
 
+test.describe('with more saved layouts than fit on screen', () => {
+  const LAYOUT_COUNT = 24;
+  const lastLayoutName = `Drawer ${LAYOUT_COUNT}`;
+
+  async function openManyConfigs(page: Page): Promise<SavedConfigsPage> {
+    await skipWalkthrough(page);
+    await setupLayoutsMock(
+      page,
+      Array.from({ length: LAYOUT_COUNT }, (_, i) => makeLayout({ id: i + 1, name: `Drawer ${i + 1}` })),
+    );
+    const configs = new SavedConfigsPage(page);
+    await configs.goto();
+    await expect(configs.cards).toHaveCount(LAYOUT_COUNT);
+    return configs;
+  }
+
+  test('mouse wheel scrolls to the last card', async ({ page }) => {
+    const configs = await openManyConfigs(page);
+    const lastCard = configs.card(lastLayoutName);
+    await expect(lastCard).not.toBeInViewport();
+
+    // Near the window edge: the whole page width must scroll, not only the centred column.
+    await page.mouse.move(5, 400);
+    await page.mouse.wheel(0, 20000);
+
+    await expect(lastCard).toBeInViewport({ ratio: 1 });
+  });
+
+  test('desktop width shows several cards per row', async ({ page }) => {
+    const configs = await openManyConfigs(page);
+    expect(await configs.cardsInFirstRow()).toBeGreaterThanOrEqual(4);
+  });
+
+  test('phone width shows one card per row without sideways overflow', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const configs = await openManyConfigs(page);
+
+    expect(await configs.cardsInFirstRow()).toBe(1);
+    const box = await configs.cards.first().boundingBox();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+  });
+});
