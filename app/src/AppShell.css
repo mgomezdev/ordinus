@@ -245,3 +245,15 @@
   color: white;
   border-color: var(--accent-primary);
 }
+
+/* ── Scrolling Page ──────────────────────────────────────── */
+/* For routed pages longer than the window: .app-main clips, so the page scrolls
+   itself. Side padding (not max-width) caps the content, so the scrollbar and
+   wheel area reach the window edge. */
+.app-scroll-page {
+  --content-max-width: 1200px;
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  padding: var(--space-xl) max(var(--space-xl), calc((100% - var(--content-max-width)) / 2));
+}

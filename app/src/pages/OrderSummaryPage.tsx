@@ -85,7 +85,7 @@ export function OrderSummaryPage() {
   };
 
   return (
-    <div className="order-summary-page">
+    <div className="app-scroll-page order-summary-page">
       <div className="order-summary-main">
         <div className="order-breadcrumb">
           <Link to="/">Workspace</Link>

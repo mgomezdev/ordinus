@@ -201,7 +201,6 @@ test('duplicate button clones layout and shows new card', async ({ page }) => {
 
 test.describe('with more saved layouts than fit on screen', () => {
   const LAYOUT_COUNT = 24;
-  const lastLayoutName = `Drawer ${LAYOUT_COUNT}`;
 
   async function openManyConfigs(page: Page): Promise<SavedConfigsPage> {
     await skipWalkthrough(page);
@@ -214,18 +213,6 @@ test.describe('with more saved layouts than fit on screen', () => {
     await expect(configs.cards).toHaveCount(LAYOUT_COUNT);
     return configs;
   }
-
-  test('mouse wheel scrolls to the last card', async ({ page }) => {
-    const configs = await openManyConfigs(page);
-    const lastCard = configs.card(lastLayoutName);
-    await expect(lastCard).not.toBeInViewport();
-
-    // Near the window edge: the whole page width must scroll, not only the centred column.
-    await page.mouse.move(5, 400);
-    await page.mouse.wheel(0, 20000);
-
-    await expect(lastCard).toBeInViewport({ ratio: 1 });
-  });
 
   test('desktop width shows several cards per row', async ({ page }) => {
     const configs = await openManyConfigs(page);

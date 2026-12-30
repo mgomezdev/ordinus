@@ -2,8 +2,6 @@
   display: grid;
   grid-template-columns: 1fr 300px;
   gap: var(--space-xl);
-  padding: var(--space-xl);
-  min-height: 0;
   align-items: start;
 }
 
