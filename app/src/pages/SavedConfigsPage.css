@@ -1,9 +1,3 @@
-.saved-configs-page {
-  padding: var(--space-xl);
-  max-width: 1200px;
-  margin: 0 auto;
-}
-
 .saved-configs-header { margin-bottom: var(--space-xl); }
 
 .saved-configs-error {
@@ -95,3 +89,8 @@
 
 /* Loading / empty states */
 .saved-configs-loading, .saved-configs-empty { text-align: center; padding: var(--space-xl); color: var(--text-secondary); }
+
+/* Touch */
+@media (pointer: coarse) {
+  .saved-config-btn { min-height: 44px; }
+}

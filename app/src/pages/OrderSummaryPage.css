@@ -2,8 +2,6 @@
   display: grid;
   grid-template-columns: 1fr 300px;
   gap: var(--space-xl);
-  padding: var(--space-xl);
-  min-height: 0;
   align-items: start;
 }
 
@@ -235,4 +233,52 @@
   border: none;
   border-top: 1px solid var(--border-primary);
   margin: var(--space-md) 0;
+}
+
+/* ── Touch ── */
+@media (pointer: coarse) {
+  .bom-qty-btn,
+  .bom-remove-btn { width: 44px; height: 44px; }
+  .bom-section-header,
+  .bom-add-select,
+  .bom-add-btn,
+  .order-panel-btn { min-height: 44px; }
+  /* iOS zooms the page when a focused field is under 16px */
+  .bom-qty-input,
+  .bom-add-select { font-size: 1rem; }
+  .bom-qty-input { height: 44px; box-sizing: border-box; }
+}
+
+/* ── Portrait tablet and below: totals go under the tables ── */
+@media (max-width: 900px) {
+  .order-summary-page { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .order-summary-panel { position: static; }
+}
+
+/* ── Phone: each table row becomes a labelled two-column block ── */
+@media (max-width: 600px) {
+  .order-bom-table,
+  .order-bom-table tbody { display: block; }
+  .order-bom-table { margin-bottom: 0; }
+  .order-bom-table thead { display: none; }
+  .order-bom-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-sm) var(--space-md);
+    align-items: start;
+    padding: var(--space-md);
+    border-bottom: 1px solid var(--border-primary);
+  }
+  .order-bom-table td { padding: 0; border: none; }
+  .order-bom-table td:empty { display: none; }
+  .order-bom-table td:first-child { grid-column: 1 / -1; grid-row: 1; align-self: center; overflow-wrap: anywhere; }
+  .order-bom-table td:last-child:not(:empty) { grid-column: 2; grid-row: 1; justify-self: end; }
+  /* Keeps a long name clear of the remove button sharing its row */
+  .order-bom-table tr:has(.bom-remove-btn) td:first-child { padding-right: 52px; }
+  .order-bom-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+  }
 }
