@@ -1,5 +1,6 @@
 import { test, expect, type Page, type Route } from '@playwright/test';
 import { SavedConfigsPage } from '../pages/SavedConfigsPage';
+import { swipeToEnd } from '../utils/touch';
 import type { ApiLayout } from '@gridfinity/shared';
 
 function makeLayout(overrides: Partial<ApiLayout> = {}): ApiLayout {
@@ -227,5 +228,15 @@ test.describe('with more saved layouts than fit on screen', () => {
     const box = await configs.cards.first().boundingBox();
     expect(box!.x).toBeGreaterThanOrEqual(0);
     expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+  });
+
+  test.describe('on a touch phone', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+    test('swiping reaches the last card', async ({ page }) => {
+      const configs = await openManyConfigs(page);
+      await swipeToEnd(page);
+      await expect(configs.card(`Drawer ${LAYOUT_COUNT}`)).toBeInViewport({ ratio: 1 });
+    });
   });
 });

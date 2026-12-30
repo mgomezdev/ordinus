@@ -89,3 +89,8 @@
 
 /* Loading / empty states */
 .saved-configs-loading, .saved-configs-empty { text-align: center; padding: var(--space-xl); color: var(--text-secondary); }
+
+/* Touch */
+@media (pointer: coarse) {
+  .saved-config-btn { min-height: 44px; }
+}

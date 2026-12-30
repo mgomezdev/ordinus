@@ -161,14 +161,14 @@ export function OrderSummaryPage() {
                               </div>
                             </div>
                           </td>
-                          <td className="order-bom-size">{item.widthUnits}&times;{item.heightUnits}</td>
-                          <td>{item.quantity}</td>
-                          <td>
+                          <td className="order-bom-size" data-label="Size">{item.widthUnits}&times;{item.heightUnits}</td>
+                          <td data-label="Qty">{item.quantity}</td>
+                          <td data-label="Unit price">
                             {item.price !== undefined
                               ? `$${item.price.toFixed(2)}`
                               : <span className="price-tbd-chip">Price TBD</span>}
                           </td>
-                          <td>
+                          <td data-label="Total">
                             {item.price !== undefined ? `$${(item.price * item.quantity).toFixed(2)}` : '—'}
                           </td>
                           <td />
@@ -229,8 +229,8 @@ export function OrderSummaryPage() {
                               </div>
                             </div>
                           </td>
-                          <td className="order-bom-size">{bomItem.widthUnits}&times;{bomItem.heightUnits}</td>
-                          <td>
+                          <td className="order-bom-size" data-label="Size">{bomItem.widthUnits}&times;{bomItem.heightUnits}</td>
+                          <td data-label="Qty">
                             <div className="bom-qty-control">
                               <button
                                 type="button"
@@ -257,12 +257,12 @@ export function OrderSummaryPage() {
                               >+</button>
                             </div>
                           </td>
-                          <td>
+                          <td data-label="Unit price">
                             {bomItem.price !== undefined
                               ? `$${bomItem.price.toFixed(2)}`
                               : <span className="price-tbd-chip">Price TBD</span>}
                           </td>
-                          <td>
+                          <td data-label="Total">
                             {bomItem.price !== undefined ? `$${(bomItem.price * qty).toFixed(2)}` : '—'}
                           </td>
                           <td>
