@@ -65,6 +65,7 @@
   letter-spacing: var(--tracking-wide);
   text-transform: uppercase;
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .nav-tab:hover {
@@ -244,4 +245,53 @@
   background: var(--accent-primary);
   color: white;
   border-color: var(--accent-primary);
+}
+
+/* ── Scrolling Page ──────────────────────────────────────── */
+/* For routed pages longer than the window: .app-main clips, so the page scrolls
+   itself. Side padding (not max-width) caps the content, so the scrollbar and
+   wheel area reach the window edge. */
+.app-scroll-page {
+  --content-max-width: 1200px;
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  padding: var(--space-xl) max(var(--space-xl), calc((100% - var(--content-max-width)) / 2));
+}
+
+/* ── Small Screens ───────────────────────────────────────── */
+@media (pointer: coarse) {
+  .nav-tab { display: flex; align-items: center; justify-content: center; min-height: 44px; box-sizing: border-box; }
+  .nav-end > button,
+  .customer-selector-select { min-height: 44px; }
+  .nav-end > button { white-space: nowrap; }
+  .keyboard-help-button { width: 44px; height: 44px; }
+  .customer-selector-btn { width: 44px; height: 44px; }
+  /* iOS zooms the page when a focused field is under 16px */
+  .customer-selector-select { font-size: 1rem; }
+}
+
+/* Tablet: the nav keeps one row by dropping text the controls don't need */
+@media (max-width: 1024px) {
+  .app-nav { gap: 8px; padding: 0 12px; }
+  .app-logo > :not(.app-logo-icon),
+  .nav-layout-info { display: none; }
+  .nav-tab { padding: 6px 12px; }
+  .customer-selector-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* Portrait tablet and phone: tabs move to their own full-width row */
+@media (max-width: 800px) {
+  .app-nav { flex-wrap: wrap; height: auto; padding: 4px 12px; gap: 4px 8px; }
+  .nav-tabs { order: 1; flex: 1 0 100%; }
+  .nav-tab { flex: 1 1 auto; text-align: center; }
+  .nav-end { flex: 1 1 0; min-width: 0; justify-content: flex-end; }
+  .customer-selector { flex: 0 1 auto; min-width: 0; }
+  .customer-selector-select { flex: 0 1 auto; min-width: 0; }
 }
