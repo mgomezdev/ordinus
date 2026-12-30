@@ -140,7 +140,7 @@ export function SavedConfigsPage() {
   );
 
   return (
-    <div className="saved-configs-page">
+    <div className="app-scroll-page">
       {pageError && (
         <div className="saved-configs-error" role="alert">
           {pageError}
